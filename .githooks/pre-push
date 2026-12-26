@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/heads/main|refs/heads/master)
+            printf '%s\n' "Push blocked to '$remote_ref'; push a phase branch and open a pull request."
+            exit 1
+            ;;
+    esac
+done
