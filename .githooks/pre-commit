@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+branch=$(git symbolic-ref --quiet --short HEAD) || {
+    printf '%s\n' "Commit blocked: create a phase branch before committing."
+    exit 1
+}
+
+case "$branch" in
+    main|master)
+        printf '%s\n' "Commit blocked on '$branch'; use a phase/<NN>-<slug> branch and open a pull request."
+        exit 1
+        ;;
+esac
