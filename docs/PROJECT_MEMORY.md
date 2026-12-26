@@ -52,7 +52,7 @@ The project brief defines ten implementation phases:
 | --- | --- | --- |
 | 00 | Repository guidance, durable project memory, and local Git safeguards | Complete (merged PR #1) |
 | 01 | Rust workspace and Python bridge toolchain | Complete (Linux checks passed; Windows-only bridge unverified) |
-| 02 | Shared engineering JSON schema | Not started |
+| 02 | Shared engineering JSON schema | Ready for PR (Linux checks passed) |
 | 03 | Structural DXF layers and parser | Not started |
 | 04 | Deterministic preliminary IS-code calculations | Not started |
 | 05 | BOQ and configurable local SOR rates | Not started |
@@ -120,7 +120,26 @@ checks exist until they are added and run.
 - Toolchain configuration does not mean bridge or application features are
   implemented.
 
+## Phase 02 schema decisions
+
+- `ProjectSpec` contains `project_name`, `plot`, `setbacks`, `grid_axes`,
+  `columns`, `storeys`, `material`, and optional `boq_summary`.
+- Grid axes and dimensions carry explicit SI-unit suffixes. `ColumnNode`
+  includes `id`, coordinates, positive width/depth, and rotation.
+- JSON deserialization rejects non-finite numeric values, non-positive plot,
+  column, and storey dimensions, and negative setbacks or BOQ quantities.
+  Zero setbacks and BOQ quantities are valid; coordinates, elevations, and
+  rotations may be negative.
+- The generated JSON Schema includes the corresponding positive/non-negative
+  bounds and leaves `boq_summary` optional.
+- Grid ordering, design-code validation, and relationships between values are
+  not part of this data-contract phase.
+- Five focused tests pass for round-trip equality, optional BOQ, invalid
+  dimensions, valid negative coordinates/elevations/rotations, and generated
+  schema constraints. `cargo check`, `cargo test`, `cargo fmt --check`, and
+  `cargo clippy --all-targets --locked -- -D warnings` pass.
+
 ## Next step
 
-Begin Phase 02 on a fresh branch from the latest `main`: define the shared
-engineering JSON schema and add focused round-trip and invalid-dimension tests.
+Submit Phase 02 for review and do not merge it. After a human merges the PR,
+start Phase 03 on a fresh branch from the latest `main` and add the DXF parser.

@@ -28,9 +28,9 @@ requests, but must never merge a pull request or push directly to `main`.
 ## Current implementation status
 
 Phase 01 established the pinned Rust toolchain and locked Python bridge
-environment. Application features begin in Phase 02; add Rust dependencies
-when their implementation phase first uses them, and validate each layer
-before proceeding.
+environment. Phase 02 defines the shared engineering JSON schema; add Rust
+dependencies when their implementation phase first uses them, and validate
+each layer before proceeding.
 
 ## Toolchain setup
 
