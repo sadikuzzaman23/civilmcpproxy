@@ -50,8 +50,8 @@ The project brief defines ten implementation phases:
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 00 | Repository guidance, durable project memory, and local Git safeguards | In progress |
-| 01 | Rust workspace and Python bridge toolchain | Not started |
+| 00 | Repository guidance, durable project memory, and local Git safeguards | Complete (merged PR #1) |
+| 01 | Rust workspace and Python bridge toolchain | Complete (Linux checks passed; Windows-only bridge unverified) |
 | 02 | Shared engineering JSON schema | Not started |
 | 03 | Structural DXF layers and parser | Not started |
 | 04 | Deterministic preliminary IS-code calculations | Not started |
@@ -86,16 +86,41 @@ completed; do not mark a phase complete based only on documentation.
 
 ## Repository baseline
 
-At foundation setup, the repository had only a minimal README tracked and no
-application code, dependency manifests, test suite, or CI configuration. The
-project brief and stack notes are present as local working notes named above.
-Reassess this baseline as implementation proceeds; do not assume checks exist
-until they are added and run.
+After Phase 00, the repository had governance documentation and hooks but no
+application code, dependency manifests, test suite, or CI configuration. Phase
+01 added the Rust binary package, pinned toolchain, and locked Python bridge
+environment. The project brief and stack notes remain local working notes
+named above. Reassess this baseline as implementation proceeds; do not assume
+checks exist until they are added and run.
+
+## Phase 01 toolchain evidence
+
+- The local Rust toolchain installed for this phase is `rustc 1.101.0` /
+  `cargo 1.101.0`, pinned for the project in `rust-toolchain.toml`.
+- The bridge project uses `uv` and Python 3.14. Its dependency lock is
+  `bridges/uv.lock`; `comtypes` is Windows-only.
+- Crates.io reported `rmcp 3.17.0` and `acadrust 0.6.9` available. The CAD
+  crate exposes a `serde` feature. These crates are not yet in `Cargo.toml`.
+- PyPI returned 404 for the proposed `ifcopenshell 0.9.1`. PyPI reported
+  `0.9.0.post1` as the latest release with a Linux x86_64 wheel for Python
+  3.14; that version is locked and its import was verified. Use that release
+  rather than claiming `0.9.1` is available.
+- `comtypes 1.5.1` is declared only for Windows. Its installation and ETABS
+  integration were not tested in the Linux development environment.
+- Keep Rust dependencies out of the manifest until their first implementation
+  phase. The initial setup trial declared future crates before any code used
+  them; Cargo 1.101 emitted unused-dependency warnings. Removing those
+  declarations restored warning-free checks without suppressing the lint.
+  Introduce `serde`, `serde_json`, and `schemars` in Phase 02; the DXF crate in
+  Phase 03; CSV support in Phase 05; and `clap`, `tokio`, `rmcp`, and `axum`
+  with their first use in Phase 06.
+- `cargo check`, `cargo test`, `cargo fmt --check`, and
+  `cargo clippy --all-targets -- -D warnings` passed on Linux after this
+  dependency-staging decision. The starter crate has no unit tests yet.
+- Toolchain configuration does not mean bridge or application features are
+  implemented.
 
 ## Next step
 
-Begin Phase 01 on a fresh phase branch from the latest `main`. Confirm Rust and
-Python tooling and dependency availability, create the workspace/environment
-with reproducible dependency configuration, and run the phase's build and test
-checks. Resolve package/API discrepancies against authoritative sources before
-pinning versions.
+Begin Phase 02 on a fresh branch from the latest `main`: define the shared
+engineering JSON schema and add focused round-trip and invalid-dimension tests.

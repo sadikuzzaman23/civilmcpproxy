@@ -27,6 +27,24 @@ requests, but must never merge a pull request or push directly to `main`.
 
 ## Current implementation status
 
-No Rust or Python application code, dependency manifests, or automated test
-suite have been created yet. The first implementation phase should establish
-and validate the toolchains before building application features.
+Phase 01 established the pinned Rust toolchain and locked Python bridge
+environment. Application features begin in Phase 02; add Rust dependencies
+when their implementation phase first uses them, and validate each layer
+before proceeding.
+
+## Toolchain setup
+
+Install `rustup` and `uv`, then run these checks from the repository root:
+
+```sh
+cargo check
+cargo test
+cd bridges
+uv sync --locked
+uv run --locked python -c "import ifcopenshell; print(ifcopenshell.version)"
+```
+
+`rust-toolchain.toml` pins the Rust toolchain. The bridge Python version and
+dependencies are pinned by `bridges/.python-version` and `bridges/uv.lock`.
+The `comtypes` dependency is Windows-only; ETABS integration must be validated
+on Windows with ETABS available.
