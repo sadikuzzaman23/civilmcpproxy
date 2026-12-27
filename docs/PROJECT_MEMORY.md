@@ -56,8 +56,8 @@ The project brief defines ten implementation phases:
 | 03 | Structural DXF layers and parser | Complete (merged PR #4) |
 | 04 | Deterministic preliminary IS-code calculations | Complete (merged PR #5) |
 | 05 | BOQ and configurable local SOR rates | Complete (merged PR #6) |
-| 06 | Rust MCP server | Ready for PR (Linux checks passed) |
-| 07 | IFC/BIM Python bridge | Not started |
+| 06 | Rust MCP server | Complete (merged PR #7) |
+| 07 | IFC/BIM Python bridge | Ready for PR (Linux checks passed) |
 | 08 | ETABS OAPI validation bridge | Not started |
 | 09 | Low-RAM Blender visualization bridge | Not started |
 | 10 | End-to-end integration and release checks | Not started |
@@ -220,8 +220,26 @@ checks exist until they are added and run.
   protocol `2025-11-25`; initialize succeeded and `tools/list` returned the
   four registered tools with input/output schemas.
 
+## Phase 07 IFC bridge decisions
+
+- Added `bridges/json_to_ifc.py`, a thin IfcOpenShell CLI that accepts a
+  ProjectSpec JSON file or stdin and writes an IFC4 output file.
+- The bridge validates required fields and finite/positive dimensions before
+  creating IFC entities. Invalid or unreadable JSON returns a concise stderr
+  error and a non-zero exit code.
+- The exporter creates one IfcProject, IfcSite, IfcBuilding, and one
+  IfcBuildingStorey per ProjectSpec storey. It creates slab, column, and beam
+  geometry with metre-based default units and attaches the configured concrete
+  grade material to structural elements.
+- Phase 07 does not claim external BIM-authoring validation. The local test
+  opens the generated file and verifies IFC4 schema, 4 storeys, columns,
+  beams, slabs, project name, and first-column identity.
+- Two Python bridge tests pass: valid G+3 export and invalid JSON rejection.
+  The existing Rust suite, formatting, clippy, and locked Python environment
+  remain part of the branch validation record.
+
 ## Next step
 
-Submit Phase 06 for review and do not merge it. After a human merges the PR,
-start Phase 07 on a fresh branch from the latest `main` and add the IFC/BIM
-Python bridge.
+Submit Phase 07 for review and do not merge it. After a human merges the PR,
+start Phase 08 on a fresh branch from the latest `main` and add the ETABS OAPI
+validation bridge.
