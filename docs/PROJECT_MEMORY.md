@@ -58,8 +58,8 @@ The project brief defines ten implementation phases:
 | 05 | BOQ and configurable local SOR rates | Complete (merged PR #6) |
 | 06 | Rust MCP server | Complete (merged PR #7) |
 | 07 | IFC/BIM Python bridge | Complete (merged PR #8) |
-| 08 | ETABS OAPI validation bridge | In progress (live Windows/ETABS validation unavailable in Linux) |
-| 09 | Low-RAM Blender visualization bridge | Not started |
+| 08 | ETABS OAPI validation bridge | Merged (PR #9); live Windows/ETABS validation remains unverified |
+| 09 | Low-RAM Blender visualization bridge | In progress (Blender runtime/render unavailable in Linux) |
 | 10 | End-to-end integration and release checks | Not started |
 
 Update this table and the next-step notes when phase work is actually
@@ -240,11 +240,10 @@ checks exist until they are added and run.
 
 ## Phase 08 ETABS bridge decisions
 
-- This phase is being developed in the Linux Codespace. The `comtypes` ETABS
-  integration is Windows-only, and ETABS is not installed here. Live
-  attachment, real model result extraction, and verification against a G+3
-  ETABS model cannot be performed in this environment; those checks must
-  remain explicitly unverified until run on Windows with ETABS available.
+- The implementation merged in PR #9 was developed in the Linux Codespace.
+  The `comtypes` ETABS integration is Windows-only, and ETABS is not installed
+  here. Live attachment, real model result extraction, and verification
+  against a G+3 ETABS model remain unverified until run on Windows with ETABS.
 - The Python bridge attaches to a running ETABS instance, requests kN units,
   selects named load cases, and exports global base reactions plus the
   governing absolute axial force for each column on the named ground story.
@@ -261,11 +260,47 @@ checks exist until they are added and run.
   loads remain unverified.
 - The story name and selected load cases must be provided to the bridge;
   actual ETABS model conventions can vary and need validation.
+- Remaining acceptance is to run the bridge against the analyzed G+3 model,
+  verify non-zero X/Y reactions and all 12 ground-floor column loads, then
+  compare the output with the Rust preliminary base shear. The current mock
+  covers one column; the CLI accepts the Rust base-shear value as an argument
+  rather than calculating it from a project input.
 - Do not declare Phase 08 fully validated solely from mocked Linux tests.
+
+## Phase 09 Blender bridge decisions
+
+- Added `bridges/blender_clay.py` to render ProjectSpec JSON into a 1280x720
+  PNG using one shared unit-cube mesh for the plot, columns, beams, and setback
+  markers. Object dimensions and transforms reuse the mesh data; materials are
+  object-linked Principled BSDF clay materials without image textures.
+- The preview places X across plot width and Y along plot length, matching the
+  existing setback calculation convention. It shows the plot boundary and
+  non-zero setback lines; this is visualization only and does not adjust or
+  certify the structural layout.
+- The renderer targets Blender 5.2's `BLENDER_EEVEE` engine identifier,
+  verified against the official Blender Python API documentation.
+- Seven focused Python tests cover G+3 geometry counts, setbacks, rotation,
+  short-storey beam dimensions, valid JSON loading, and invalid JSON handling.
+  Existing ETABS and IFC bridge tests are also run on Linux. The Blender
+  executable is not installed in this environment, so rendered output, visual
+  acceptance, and the 2 GB memory target remain unverified.
 
 ## Next step
 
-Finish Linux validation, review the complete Phase 08 diff, and submit it for
-human review without merging. Once Phase 08 is merged, start Phase 09 on a
-fresh branch from the latest `main` and implement the low-RAM Blender
-visualization bridge.
+Finish Phase 09 validation, review its focused diff, and submit the branch for
+human review without merging. Separately, complete the outstanding Phase 08
+Windows/ETABS acceptance checks when that environment is available.
+
+## Remaining v1 work
+
+- **Phase 08:** Complete live Windows/ETABS validation: non-zero X/Y base
+  reactions, all 12 G+3 ground-floor column loads, and comparison with the
+  Rust preliminary base shear.
+- **Phase 09:** Complete a real Blender background render from ProjectSpec
+  JSON; inspect preview composition, visible setbacks, and storey proportions;
+  and measure memory against the project's 2 GB Blender target.
+- **Phase 10:** Integrate DXF-to-deliverables through `run-all`, producing
+  `spec.json`, `boq.csv`, `g3_villa.ifc`, and `preview.png`; build a release
+  binary; verify the <50 MB Rust RAM and <60 second runtime targets; test an
+  irregular DXF; and compare formulas against the qualified, signed-off
+  manual/ETABS results.
