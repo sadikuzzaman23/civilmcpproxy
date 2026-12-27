@@ -261,11 +261,30 @@ checks exist until they are added and run.
   loads remain unverified.
 - The story name and selected load cases must be provided to the bridge;
   actual ETABS model conventions can vary and need validation.
+- Remaining Phase 08 acceptance: on Windows with ETABS installed, run the
+  bridge against the analyzed G+3 model, verify non-zero X/Y base reactions
+  and all 12 ground-floor column loads, then compare using the Rust
+  preliminary base-shear result and review the deltas. Current mock coverage
+  uses only one column. The CLI currently accepts the Rust base-shear value as
+  an argument rather than calculating it from a project input.
 - Do not declare Phase 08 fully validated solely from mocked Linux tests.
 
 ## Next step
 
-Finish Linux validation, review the complete Phase 08 diff, and submit it for
-human review without merging. Once Phase 08 is merged, start Phase 09 on a
-fresh branch from the latest `main` and implement the low-RAM Blender
-visualization bridge.
+Phase 08 implementation is in open PR #9. Await human review and the Windows
+ETABS acceptance checks above; do not merge as an agent. After the PR is
+merged, start Phase 09 on a fresh branch from the latest `main`.
+
+## Remaining v1 work
+
+- **Phase 08:** Complete live Windows/ETABS validation and human review of PR
+  #9; mock/Linux checks alone do not complete this phase.
+- **Phase 09:** Implement the headless Blender clay-preview bridge from
+  ProjectSpec JSON (or IFC), using shared mesh data, EEVEE, and 1280x720
+  output. Validate the preview visually and measure memory against the
+  project's 2 GB Blender target.
+- **Phase 10:** Integrate DXF-to-deliverables through `run-all`, producing
+  `spec.json`, `boq.csv`, `g3_villa.ifc`, and `preview.png`; build a release
+  binary; verify the <50 MB Rust RAM and <60 second runtime targets; test an
+  irregular DXF; and compare formulas against the qualified, signed-off
+  manual/ETABS results.
