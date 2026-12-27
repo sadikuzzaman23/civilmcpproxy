@@ -57,8 +57,8 @@ The project brief defines ten implementation phases:
 | 04 | Deterministic preliminary IS-code calculations | Complete (merged PR #5) |
 | 05 | BOQ and configurable local SOR rates | Complete (merged PR #6) |
 | 06 | Rust MCP server | Complete (merged PR #7) |
-| 07 | IFC/BIM Python bridge | Ready for PR (Linux checks passed) |
-| 08 | ETABS OAPI validation bridge | Not started |
+| 07 | IFC/BIM Python bridge | Complete (merged PR #8) |
+| 08 | ETABS OAPI validation bridge | In progress (live Windows/ETABS validation unavailable in Linux) |
 | 09 | Low-RAM Blender visualization bridge | Not started |
 | 10 | End-to-end integration and release checks | Not started |
 
@@ -238,8 +238,34 @@ checks exist until they are added and run.
   The existing Rust suite, formatting, clippy, and locked Python environment
   remain part of the branch validation record.
 
+## Phase 08 ETABS bridge decisions
+
+- This phase is being developed in the Linux Codespace. The `comtypes` ETABS
+  integration is Windows-only, and ETABS is not installed here. Live
+  attachment, real model result extraction, and verification against a G+3
+  ETABS model cannot be performed in this environment; those checks must
+  remain explicitly unverified until run on Windows with ETABS available.
+- The Python bridge attaches to a running ETABS instance, requests kN units,
+  selects named load cases, and exports global base reactions plus the
+  governing absolute axial force for each column on the named ground story.
+  Fake-COM tests cover result normalization and ETABS API failure handling.
+- The Rust `compare-etabs` CLI reads that JSON and compares the preliminary
+  Rust scalar base shear against the peak absolute ETABS X and Y base
+  reactions. A delta greater than 10% is `REVIEW`; a delta equal to or below
+  10% is `ALIGNED`. With no subcommand, the executable still starts the MCP
+  stdio server.
+- Linux validation passed: 24 Rust tests; `cargo fmt --all -- --check`;
+  `cargo clippy --all-targets --locked -- -D warnings`; 3 ETABS fake-COM tests;
+  2 existing IFC bridge tests; and a `compare-etabs` CLI smoke test. Live
+  Windows/ETABS extraction and validation of all 12 G+3 ground-floor column
+  loads remain unverified.
+- The story name and selected load cases must be provided to the bridge;
+  actual ETABS model conventions can vary and need validation.
+- Do not declare Phase 08 fully validated solely from mocked Linux tests.
+
 ## Next step
 
-Submit Phase 07 for review and do not merge it. After a human merges the PR,
-start Phase 08 on a fresh branch from the latest `main` and add the ETABS OAPI
-validation bridge.
+Finish Linux validation, review the complete Phase 08 diff, and submit it for
+human review without merging. Once Phase 08 is merged, start Phase 09 on a
+fresh branch from the latest `main` and implement the low-RAM Blender
+visualization bridge.

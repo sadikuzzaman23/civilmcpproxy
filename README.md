@@ -35,6 +35,15 @@ concrete/axial-load calculations. Phase 05 adds configurable SOR CSV loading,
 concrete/steel BOQ calculation, and JSON/CSV export. Phase 06 exposes these
 capabilities through an rmcp stdio MCP server with four narrow tools. Phase 07
 provides a thin IfcOpenShell bridge for ProjectSpec JSON to IFC4 export.
+Phase 08 adds a Windows-only ETABS OAPI extraction bridge and a Rust
+`compare-etabs` command for comparing base reactions with the preliminary Rust
+base-shear result. The command accepts `--rust-base-shear-kn <value>` and an
+optional `--etabs-results <path>` (default `etabs_results.json`). Without a
+subcommand, `aec-core` continues to start the MCP stdio server.
+
+ETABS extraction and comparison are decision-support outputs, not engineering
+certification. The bridge can be mock-tested on Linux, but live model
+validation requires Windows with ETABS installed.
 
 ## Toolchain setup
 
