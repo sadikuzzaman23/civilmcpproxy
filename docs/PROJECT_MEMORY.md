@@ -54,8 +54,8 @@ The project brief defines ten implementation phases:
 | 01 | Rust workspace and Python bridge toolchain | Complete (Linux checks passed; Windows-only bridge unverified) |
 | 02 | Shared engineering JSON schema | Complete (merged PR #3) |
 | 03 | Structural DXF layers and parser | Complete (merged PR #4) |
-| 04 | Deterministic preliminary IS-code calculations | Ready for PR (Linux checks passed) |
-| 05 | BOQ and configurable local SOR rates | Not started |
+| 04 | Deterministic preliminary IS-code calculations | Complete (merged PR #5) |
+| 05 | BOQ and configurable local SOR rates | Ready for PR (Linux checks passed) |
 | 06 | Rust MCP server | Not started |
 | 07 | IFC/BIM Python bridge | Not started |
 | 08 | ETABS OAPI validation bridge | Not started |
@@ -178,8 +178,30 @@ checks exist until they are added and run.
   helpers. `cargo test --locked`, `cargo fmt --all -- --check`, and
   `cargo clippy --all-targets --locked -- -D warnings` pass on Linux.
 
+## Phase 05 BOQ decisions
+
+- Added `csv 1.4.0` and a strict SOR CSV contract with `item,unit,rate_inr`
+  columns. Item names are matched case-insensitively for `Concrete` and `Steel`;
+  missing required items, missing files, empty files, malformed rows, and
+  invalid negative/non-finite rates return `BoqError`.
+- `BoqInputs` accepts beam/slab volumes and configurable steel ratios for
+  columns, beams, and slabs. These inputs are required because the Phase 03
+  DXF contract does not provide beam/slab volumes.
+- Concrete quantity uses the existing IS 456 column-volume helper plus the
+  caller-supplied beam/slab volumes. Steel quantity is ratio-based and is
+  preliminary; it is not rebar detailing or an engineering-certified estimate.
+- JSON and CSV serializers export item quantities, units, rates, item costs,
+  and the total estimate.
+- The repository includes an example Assam SOR fixture using Concrete
+  ₹7,000/m³ and Steel ₹70/kg. It is illustrative until local rates are
+  qualified and approved.
+- Three focused BOQ tests pass for exact mock-cost calculation/JSON/CSV export,
+  valid and missing SOR files, and corrupted CSV input. The full suite has 19
+  passing unit tests. Final `cargo test --locked`, formatting, and clippy
+  results remain the validation record for this branch.
+
 ## Next step
 
-Submit Phase 04 for review and do not merge it. After a human merges the PR,
-start Phase 05 on a fresh branch from the latest `main` and add the BOQ and
-configurable local SOR calculator.
+Submit Phase 05 for review and do not merge it. After a human merges the PR,
+start Phase 06 on a fresh branch from the latest `main` and add the Rust MCP
+server.
