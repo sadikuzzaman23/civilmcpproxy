@@ -31,9 +31,10 @@ Phase 01 established the pinned Rust toolchain and locked Python bridge
 environment. Phase 02 defines the shared engineering JSON schema. Phase 03
 adds structural DXF parsing for `STR_GRID`, `STR_COL`, and `STR_BEAM` layers;
 Phase 04 adds deterministic setback, seismic base-shear, and preliminary
-concrete/axial-load calculations. Add Rust dependencies only when their
-implementation phase first uses them, and validate each layer before
-proceeding.
+concrete/axial-load calculations. Phase 05 adds configurable SOR CSV loading,
+concrete/steel BOQ calculation, and JSON/CSV export. Add Rust dependencies
+only when their implementation phase first uses them, and validate each layer
+before proceeding.
 
 ## Toolchain setup
 
