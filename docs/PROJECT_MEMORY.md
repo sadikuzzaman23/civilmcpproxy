@@ -52,8 +52,8 @@ The project brief defines ten implementation phases:
 | --- | --- | --- |
 | 00 | Repository guidance, durable project memory, and local Git safeguards | Complete (merged PR #1) |
 | 01 | Rust workspace and Python bridge toolchain | Complete (Linux checks passed; Windows-only bridge unverified) |
-| 02 | Shared engineering JSON schema | Ready for PR (Linux checks passed) |
-| 03 | Structural DXF layers and parser | Not started |
+| 02 | Shared engineering JSON schema | Complete (merged PR #3) |
+| 03 | Structural DXF layers and parser | Ready for PR (Linux checks passed) |
 | 04 | Deterministic preliminary IS-code calculations | Not started |
 | 05 | BOQ and configurable local SOR rates | Not started |
 | 06 | Rust MCP server | Not started |
@@ -139,7 +139,26 @@ checks exist until they are added and run.
   schema constraints. `cargo check`, `cargo test`, `cargo fmt --check`, and
   `cargo clippy --all-targets --locked -- -D warnings` pass.
 
+## Phase 03 DXF parser decisions
+
+- Added `dxf 0.6.2`, the pure-Rust DXF/DXB crate already proposed as the
+  acadrust fallback, and kept DWG support out of scope.
+- `parse_dxf_layout` requires `STR_GRID`, `STR_COL`, and `STR_BEAM` entities.
+  Missing layers and unreadable files return human-readable `DxfParseError`
+  values instead of panicking.
+- Lines and polylines on `STR_GRID` are converted to sorted, deduplicated X/Y
+  grid coordinates. Lightweight and standard polylines on `STR_COL` become
+  rectangular `ColumnNode` values with stable C1...CN identifiers.
+- Plot dimensions come from valid DXF header extents when present; otherwise
+  they fall back to the parsed grid extents. The parser supplies the G+3
+  storey and M25/Fe500D defaults defined by the project brief.
+- Three focused parser tests pass: G+3 fixture parsing, missing-layer errors,
+  and missing-file errors. The full suite has eight passing unit tests.
+  `cargo test --locked`, `cargo fmt --all -- --check`, and
+  `cargo clippy --all-targets --locked -- -D warnings` pass on Linux.
+
 ## Next step
 
-Submit Phase 02 for review and do not merge it. After a human merges the PR,
-start Phase 03 on a fresh branch from the latest `main` and add the DXF parser.
+Submit Phase 03 for review and do not merge it. After a human merges the PR,
+start Phase 04 on a fresh branch from the latest `main` and add deterministic
+IS-code calculations.
