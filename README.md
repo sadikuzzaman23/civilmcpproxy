@@ -45,6 +45,18 @@ ETABS extraction and comparison are decision-support outputs, not engineering
 certification. The bridge can be mock-tested on Linux, but live model
 validation requires Windows with ETABS installed.
 
+Phase 09 adds `bridges/blender_clay.py`, which renders a ProjectSpec JSON file
+to a 1280x720 clay preview using Blender's EEVEE renderer. Run it with Blender
+installed:
+
+```sh
+blender --background --python bridges/blender_clay.py -- out/spec.json out/preview.png
+```
+
+The bridge uses a shared mesh for repeated geometry and marks the plot
+boundary and setbacks. A real Blender render and memory measurement are still
+required for visual and resource validation.
+
 ## Toolchain setup
 
 Install `rustup` and `uv`, then run these checks from the repository root:
