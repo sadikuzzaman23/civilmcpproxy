@@ -55,8 +55,8 @@ The project brief defines ten implementation phases:
 | 02 | Shared engineering JSON schema | Complete (merged PR #3) |
 | 03 | Structural DXF layers and parser | Complete (merged PR #4) |
 | 04 | Deterministic preliminary IS-code calculations | Complete (merged PR #5) |
-| 05 | BOQ and configurable local SOR rates | Ready for PR (Linux checks passed) |
-| 06 | Rust MCP server | Not started |
+| 05 | BOQ and configurable local SOR rates | Complete (merged PR #6) |
+| 06 | Rust MCP server | Ready for PR (Linux checks passed) |
 | 07 | IFC/BIM Python bridge | Not started |
 | 08 | ETABS OAPI validation bridge | Not started |
 | 09 | Low-RAM Blender visualization bridge | Not started |
@@ -200,8 +200,28 @@ checks exist until they are added and run.
   passing unit tests. Final `cargo test --locked`, formatting, and clippy
   results remain the validation record for this branch.
 
+## Phase 06 MCP server decisions
+
+- Added `rmcp 3.17.0` with server, macros, and stdio transport features and
+  Tokio 1.55.0 for the async stdio entrypoint.
+- Added one narrow server with exactly four tools:
+  `parse_dxf_layout`, `check_gmda_setbacks`,
+  `calc_seismic_base_shear`, and `estimate_boq`.
+- Tool methods return structured JSON with `Json<T>` and map parser, schema,
+  setback, seismic, SOR, and BOQ failures to user-facing strings.
+- The BOQ MCP tool accepts `spec_json` and `sor_csv_path`. It uses zero beam/slab
+  volumes and 100 kg/m³ steel ratios as explicit defaults because those values
+  are not derived by the current DXF parser contract.
+- A focused router test verifies the exact four tool names. The full suite has
+  20 passing unit tests. `cargo test --locked`, `cargo fmt --all -- --check`,
+  and `cargo clippy --all-targets --locked -- -D warnings` pass on Linux.
+- External Goose/Cursor MCP configuration and live natural-language prompts
+  were not run in this environment. A direct stdio smoke test passed with
+  protocol `2025-11-25`; initialize succeeded and `tools/list` returned the
+  four registered tools with input/output schemas.
+
 ## Next step
 
-Submit Phase 05 for review and do not merge it. After a human merges the PR,
-start Phase 06 on a fresh branch from the latest `main` and add the Rust MCP
-server.
+Submit Phase 06 for review and do not merge it. After a human merges the PR,
+start Phase 07 on a fresh branch from the latest `main` and add the IFC/BIM
+Python bridge.
