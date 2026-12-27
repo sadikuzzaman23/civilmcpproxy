@@ -59,8 +59,8 @@ The project brief defines ten implementation phases:
 | 06 | Rust MCP server | Complete (merged PR #7) |
 | 07 | IFC/BIM Python bridge | Complete (merged PR #8) |
 | 08 | ETABS OAPI validation bridge | Merged (PR #9); live Windows/ETABS validation remains unverified |
-| 09 | Low-RAM Blender visualization bridge | In progress (Blender runtime/render unavailable in Linux) |
-| 10 | End-to-end integration and release checks | Not started |
+| 09 | Low-RAM Blender visualization bridge | Merged (PR #10); local Blender render validation pending |
+| 10 | End-to-end integration and release checks | In progress (started from latest main) |
 
 Update this table and the next-step notes when phase work is actually
 completed; do not mark a phase complete based only on documentation.
@@ -265,6 +265,8 @@ checks exist until they are added and run.
   compare the output with the Rust preliminary base shear. The current mock
   covers one column; the CLI accepts the Rust base-shear value as an argument
   rather than calculating it from a project input.
+- Jitu Mak is expected to perform the pending live Windows/ETABS validation.
+  This Codespace cannot perform or verify that run.
 - Do not declare Phase 08 fully validated solely from mocked Linux tests.
 
 ## Phase 09 Blender bridge decisions
@@ -284,21 +286,29 @@ checks exist until they are added and run.
   Existing ETABS and IFC bridge tests are also run on Linux. The Blender
   executable is not installed in this environment, so rendered output, visual
   acceptance, and the 2 GB memory target remain unverified.
+- Pending local-machine acceptance: run
+  `blender --background --python bridges/blender_clay.py -- out/spec.json out/preview.png`,
+  inspect the PNG for clean shadows, visible setbacks, and correct storey
+  proportions, and measure Blender memory against the 2 GB target. The
+  geometry/JSON tests do not replace this render check.
 
 ## Next step
 
-Finish Phase 09 validation, review its focused diff, and submit the branch for
-human review without merging. Separately, complete the outstanding Phase 08
-Windows/ETABS acceptance checks when that environment is available.
+Continue Phase 10 end-to-end integration on the fresh
+`phase/10-end-to-end-release` branch from the latest `main`. In parallel with
+that phase work, complete the pending local Blender acceptance run and have
+Jitu Mak complete the Windows/ETABS validation; record their actual results
+when available.
 
 ## Remaining v1 work
 
-- **Phase 08:** Complete live Windows/ETABS validation: non-zero X/Y base
-  reactions, all 12 G+3 ground-floor column loads, and comparison with the
-  Rust preliminary base shear.
-- **Phase 09:** Complete a real Blender background render from ProjectSpec
-  JSON; inspect preview composition, visible setbacks, and storey proportions;
-  and measure memory against the project's 2 GB Blender target.
+- **Phase 08 (Jitu Mak):** Complete live Windows/ETABS validation: non-zero
+  X/Y base reactions, all 12 G+3 ground-floor column loads, and comparison
+  with the Rust preliminary base shear.
+- **Phase 09 (local machine):** Complete a real Blender background render
+  from ProjectSpec JSON; inspect preview composition, visible setbacks, and
+  storey proportions; and measure memory against the project's 2 GB Blender
+  target.
 - **Phase 10:** Integrate DXF-to-deliverables through `run-all`, producing
   `spec.json`, `boq.csv`, `g3_villa.ifc`, and `preview.png`; build a release
   binary; verify the <50 MB Rust RAM and <60 second runtime targets; test an
