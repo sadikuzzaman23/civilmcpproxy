@@ -53,8 +53,8 @@ The project brief defines ten implementation phases:
 | 00 | Repository guidance, durable project memory, and local Git safeguards | Complete (merged PR #1) |
 | 01 | Rust workspace and Python bridge toolchain | Complete (Linux checks passed; Windows-only bridge unverified) |
 | 02 | Shared engineering JSON schema | Complete (merged PR #3) |
-| 03 | Structural DXF layers and parser | Ready for PR (Linux checks passed) |
-| 04 | Deterministic preliminary IS-code calculations | Not started |
+| 03 | Structural DXF layers and parser | Complete (merged PR #4) |
+| 04 | Deterministic preliminary IS-code calculations | Ready for PR (Linux checks passed) |
 | 05 | BOQ and configurable local SOR rates | Not started |
 | 06 | Rust MCP server | Not started |
 | 07 | IFC/BIM Python bridge | Not started |
@@ -157,8 +157,29 @@ checks exist until they are added and run.
   `cargo test --locked`, `cargo fmt --all -- --check`, and
   `cargo clippy --all-targets --locked -- -D warnings` pass on Linux.
 
+## Phase 04 IS-code engine decisions
+
+- The GMDA setback helper uses an explicit rectangular assumption: front/rear
+  setbacks are applied along plot length and side setbacks are applied to both
+  sides of plot width. Its GMDA clause reference is deliberately marked as
+  unverified because the local rule text has not been added to the repository.
+- IS 1893 checks implement
+  `Ah = (Z/2) * (I/R) * (Sa/g)` and `Vb = Ah * W`, citing Cl. 7.6.1 and
+  Cl. 7.7.1. The Guwahati default parameter helper uses Z=0.36, I=1.2,
+  R=5.0, and Sa/g=2.5, but the caller must provide and sign off the seismic
+  weight and any project-specific inputs.
+- IS 456 volume checks sum column volume from all project storeys and accept
+  beam/slab volumes as inputs. The axial capacity helper uses the short-column
+  expression in Cl. 39.3 with explicit reinforcement ratio assumptions.
+- The implementation is preliminary decision support, not certified structural
+  design. A qualified engineer must review assumptions, member detailing,
+  clause applicability, load combinations, and real-world results.
+- Sixteen unit tests pass across schema, DXF parser, GMDA, seismic, and IS 456
+  helpers. `cargo test --locked`, `cargo fmt --all -- --check`, and
+  `cargo clippy --all-targets --locked -- -D warnings` pass on Linux.
+
 ## Next step
 
-Submit Phase 03 for review and do not merge it. After a human merges the PR,
-start Phase 04 on a fresh branch from the latest `main` and add deterministic
-IS-code calculations.
+Submit Phase 04 for review and do not merge it. After a human merges the PR,
+start Phase 05 on a fresh branch from the latest `main` and add the BOQ and
+configurable local SOR calculator.
