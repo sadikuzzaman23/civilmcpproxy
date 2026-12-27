@@ -33,9 +33,8 @@ adds structural DXF parsing for `STR_GRID`, `STR_COL`, and `STR_BEAM` layers;
 Phase 04 adds deterministic setback, seismic base-shear, and preliminary
 concrete/axial-load calculations. Phase 05 adds configurable SOR CSV loading,
 concrete/steel BOQ calculation, and JSON/CSV export. Phase 06 exposes these
-capabilities through an rmcp stdio MCP server with four narrow tools. Add Rust
-dependencies only when their implementation phase first uses them, and validate
-each layer before proceeding.
+capabilities through an rmcp stdio MCP server with four narrow tools. Phase 07
+provides a thin IfcOpenShell bridge for ProjectSpec JSON to IFC4 export.
 
 ## Toolchain setup
 
