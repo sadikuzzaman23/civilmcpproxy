@@ -172,6 +172,7 @@ mod tests {
                 depth_m: 0.45,
                 rotation_deg: 0.0,
             }],
+            beam_lengths_m: Vec::new(),
             storeys: vec![Storey {
                 name: "GF".to_string(),
                 elevation_m: 0.0,

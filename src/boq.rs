@@ -122,6 +122,46 @@ fn finite_non_negative(name: &str, value: f64) -> Result<f64, BoqError> {
     }
 }
 
+pub fn calculate_beam_volume_m3(
+    beam_lengths_m: &[f64],
+    width_m: f64,
+    depth_m: f64,
+) -> Result<f64, BoqError> {
+    if !width_m.is_finite() || width_m <= 0.0 {
+        return Err(BoqError::new(
+            "beam width_m must be finite and greater than zero",
+        ));
+    }
+    if !depth_m.is_finite() || depth_m <= 0.0 {
+        return Err(BoqError::new(
+            "beam depth_m must be finite and greater than zero",
+        ));
+    }
+    if beam_lengths_m
+        .iter()
+        .any(|length| !length.is_finite() || *length < 0.0)
+    {
+        return Err(BoqError::new(
+            "beam lengths must be finite and non-negative",
+        ));
+    }
+    Ok(beam_lengths_m.iter().sum::<f64>() * width_m * depth_m)
+}
+
+pub fn calculate_slab_volume_m3(slab_thickness_m: f64, plan_area_m2: f64) -> Result<f64, BoqError> {
+    if !slab_thickness_m.is_finite() || slab_thickness_m <= 0.0 {
+        return Err(BoqError::new(
+            "slab thickness_m must be finite and greater than zero",
+        ));
+    }
+    if !plan_area_m2.is_finite() || plan_area_m2 <= 0.0 {
+        return Err(BoqError::new(
+            "plan area_m2 must be finite and greater than zero",
+        ));
+    }
+    Ok(slab_thickness_m * plan_area_m2)
+}
+
 pub fn calculate_boq(
     spec: &ProjectSpec,
     inputs: &BoqInputs,
@@ -218,7 +258,8 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::{
-        BoqInputs, SorRate, calculate_boq, export_boq_csv, export_boq_json, load_sor_rates,
+        BoqInputs, SorRate, calculate_beam_volume_m3, calculate_boq, calculate_slab_volume_m3,
+        export_boq_csv, export_boq_json, load_sor_rates,
     };
     use crate::schema::{ColumnNode, GridAxes, MaterialSpec, Plot, ProjectSpec, Setbacks, Storey};
 
@@ -246,6 +287,7 @@ mod tests {
                 depth_m: 0.45,
                 rotation_deg: 0.0,
             }],
+            beam_lengths_m: vec![9.0],
             storeys: vec![Storey {
                 name: "GF".to_string(),
                 elevation_m: 0.0,
@@ -274,9 +316,9 @@ mod tests {
             &BoqInputs {
                 beam_volume_m3: 1.0,
                 slab_volume_m3: 2.0,
-                column_steel_kg_per_m3: 100.0,
-                beam_steel_kg_per_m3: 100.0,
-                slab_steel_kg_per_m3: 100.0,
+                column_steel_kg_per_m3: 120.0,
+                beam_steel_kg_per_m3: 130.0,
+                slab_steel_kg_per_m3: 140.0,
             },
             &[
                 SorRate {
@@ -294,15 +336,64 @@ mod tests {
         .expect("BOQ inputs and rates should be valid");
 
         assert_eq!(estimate.concrete_volume_m3, 3.432);
-        assert_eq!(estimate.reinforcement_steel_kg, 343.2);
-        assert_eq!(estimate.total_cost_inr, 24024.0 + 24024.0);
+        assert!((estimate.reinforcement_steel_kg - 461.84).abs() < 1e-9);
+        assert!((estimate.total_cost_inr - 56352.8).abs() < 1e-9);
 
         let json = export_boq_json(&estimate).expect("JSON export should pass");
-        assert!(json.contains("\"total_cost_inr\": 48048.0"));
+        assert!(json.contains("\"total_cost_inr\": 56352.8"));
 
         let csv = export_boq_csv(&estimate).expect("CSV export should pass");
         assert!(csv.contains("Concrete"));
         assert!(csv.contains("Steel"));
+    }
+
+    #[test]
+    fn beam_and_slab_geometry_increases_concrete_volume() {
+        let beam_volume =
+            calculate_beam_volume_m3(&[9.0], 0.23, 0.45).expect("beam dimensions should be valid");
+        let slab_volume =
+            calculate_slab_volume_m3(0.15, 216.0).expect("slab dimensions should be valid");
+        assert!((beam_volume - 0.9315).abs() < 1e-9);
+        assert_eq!(slab_volume, 32.4);
+
+        let rates = [
+            SorRate {
+                item: "Concrete".to_string(),
+                unit: "m3".to_string(),
+                rate_inr: 7000.0,
+            },
+            SorRate {
+                item: "Steel".to_string(),
+                unit: "kg".to_string(),
+                rate_inr: 70.0,
+            },
+        ];
+        let columns_only = calculate_boq(
+            &sample_spec(),
+            &BoqInputs {
+                beam_volume_m3: 0.0,
+                slab_volume_m3: 0.0,
+                column_steel_kg_per_m3: 120.0,
+                beam_steel_kg_per_m3: 130.0,
+                slab_steel_kg_per_m3: 140.0,
+            },
+            &rates,
+        )
+        .expect("columns-only BOQ should pass");
+        let beam_inclusive = calculate_boq(
+            &sample_spec(),
+            &BoqInputs {
+                beam_volume_m3: beam_volume,
+                slab_volume_m3: slab_volume,
+                column_steel_kg_per_m3: 120.0,
+                beam_steel_kg_per_m3: 130.0,
+                slab_steel_kg_per_m3: 140.0,
+            },
+            &rates,
+        )
+        .expect("beam-inclusive BOQ should pass");
+
+        assert!(beam_inclusive.concrete_volume_m3 > columns_only.concrete_volume_m3);
     }
 
     #[test]

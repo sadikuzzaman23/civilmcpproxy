@@ -24,6 +24,13 @@ verified.
 - v1 input is DXF; DWG parsing is out of scope.
 - No custom React/Next.js frontend, native Revit `.rvt` plugin, or automated
   BBS/rebar detailing in v1.
+- Never hardcode structural defaults such as G+3 storeys, M25 concrete,
+  Fe500D reinforcement, or a `100 kg/m³` steel ratio. Storeys and material
+  must come from explicit inputs, and steel ratios must be supplied explicitly.
+- Do not invent municipal bye-law numbers. `rules/gmda_guwahati.json` remains
+  unverified until Jitu confirms exact GMDA clause sources and approved values.
+- Keep remediation changes minimal and v1-scoped; do not implement
+  `aec-core run-all` (Phase 10) as part of this audit remediation.
 - Rust is the core implementation; use Python bridges only where needed for
   IfcOpenShell, Windows ETABS COM, and Blender.
 - Keep the core low-RAM and Blender previews at 720p, as specified in the
@@ -59,8 +66,8 @@ The project brief defines ten implementation phases:
 | 06 | Rust MCP server | Complete (merged PR #7) |
 | 07 | IFC/BIM Python bridge | Complete (merged PR #8) |
 | 08 | ETABS OAPI validation bridge | Merged (PR #9); live Windows/ETABS validation remains unverified |
-| 09 | Low-RAM Blender visualization bridge | In progress (Blender runtime/render unavailable in Linux) |
-| 10 | End-to-end integration and release checks | Not started |
+| 09 | Low-RAM Blender visualization bridge | Merged; pending manual Linux Blender render validation |
+| 10 | End-to-end integration and release checks | Deferred; `aec-core run-all` is not implemented |
 
 Update this table and the next-step notes when phase work is actually
 completed; do not mark a phase complete based only on documentation.
@@ -150,8 +157,8 @@ checks exist until they are added and run.
   grid coordinates. Lightweight and standard polylines on `STR_COL` become
   rectangular `ColumnNode` values with stable C1...CN identifiers.
 - Plot dimensions come from valid DXF header extents when present; otherwise
-  they fall back to the parsed grid extents. The parser supplies the G+3
-  storey and M25/Fe500D defaults defined by the project brief.
+  they fall back to the parsed grid extents. The parser requires explicit
+  storey and material inputs; it must not supply invented structural defaults.
 - Three focused parser tests pass: G+3 fixture parsing, missing-layer errors,
   and missing-file errors. The full suite has eight passing unit tests.
   `cargo test --locked`, `cargo fmt --all -- --check`, and
@@ -164,10 +171,14 @@ checks exist until they are added and run.
   sides of plot width. Its GMDA clause reference is deliberately marked as
   unverified because the local rule text has not been added to the repository.
 - IS 1893 checks implement
-  `Ah = (Z/2) * (I/R) * (Sa/g)` and `Vb = Ah * W`, citing Cl. 7.6.1 and
-  Cl. 7.7.1. The Guwahati default parameter helper uses Z=0.36, I=1.2,
-  R=5.0, and Sa/g=2.5, but the caller must provide and sign off the seismic
-  weight and any project-specific inputs.
+  `Ah = (Z/2) * (I/R) * (Sa/g)` citing IS 1893 (Part 1):2016 Cl. 6.4.2 and
+  `Vb = Ah * W` citing IS 1893 (Part 1):2016 Cl. 7.2.1. For future v2
+  enhancement only, minimum design base shear is addressed by Cl. 7.2.2 /
+  Table 7; Table 7 specifies 2.4% of `W` for Zone V / Guwahati. This future
+  floor must not be added to v1 automatically.
+- The Guwahati default parameter helper uses Z=0.36, I=1.2, R=5.0, and
+  Sa/g=2.5, but the caller must provide and sign off the seismic weight and
+  any project-specific inputs.
 - IS 456 volume checks sum column volume from all project storeys and accept
   beam/slab volumes as inputs. The axial capacity helper uses the short-column
   expression in Cl. 39.3 with explicit reinforcement ratio assumptions.
@@ -209,9 +220,9 @@ checks exist until they are added and run.
   `calc_seismic_base_shear`, and `estimate_boq`.
 - Tool methods return structured JSON with `Json<T>` and map parser, schema,
   setback, seismic, SOR, and BOQ failures to user-facing strings.
-- The BOQ MCP tool accepts `spec_json` and `sor_csv_path`. It uses zero beam/slab
-  volumes and 100 kg/m³ steel ratios as explicit defaults because those values
-  are not derived by the current DXF parser contract.
+- The BOQ MCP tool accepts `spec_json` and `sor_csv_path`. DXF-derived beam
+  lengths and explicit beam/slab dimensions and steel ratios are required for
+  beam-inclusive quantities; a `100 kg/m³` steel ratio is not a default.
 - A focused router test verifies the exact four tool names. The full suite has
   20 passing unit tests. `cargo test --locked`, `cargo fmt --all -- --check`,
   and `cargo clippy --all-targets --locked -- -D warnings` pass on Linux.
@@ -287,18 +298,58 @@ checks exist until they are added and run.
 
 ## Next step
 
-Finish Phase 09 validation, review its focused diff, and submit the branch for
-human review without merging. Separately, complete the outstanding Phase 08
-Windows/ETABS acceptance checks when that environment is available.
+Complete the active audit remediation tasks before any Phase 10
+end-to-end integration. Do not implement `aec-core run-all` while remediation
+is active. Separately, complete the pending manual Linux Blender render and
+the outstanding Windows/ETABS acceptance checks; record actual results when
+available.
+
+## Verified IS-code references
+
+- IS 1893 (Part 1):2016 Cl. 6.4.2 defines the design horizontal seismic
+  coefficient `Ah = (Z/2) * (I/R) * (Sa/g)`.
+- IS 1893 (Part 1):2016 Cl. 7.2.1 defines design seismic base shear
+  `Vb = Ah * W`.
+- As a future v2 enhancement, IS 1893 (Part 1):2016 Cl. 7.2.2 / Table 7
+  allows a minimum design base shear floor of `2.4%` of `W` for Zone V /
+  Guwahati. It is not a v1 default or a substitute for `Vb`.
+
+## Audit remediation status
+
+Phases 00-08 are merged. Phase 09 is merged but requires pending manual Linux
+Blender validation. The following five v1 blockers were tracked and have been
+implemented in strict order 4 -> 1 -> 5 -> 3 -> 2; human review and merge are
+pending:
+
+1. Fix 4: correct the IS 1893 citation strings for `Ah` and `Vb`.
+2. Fix 1: enforce DXF `$INSUNITS` safety for metre/millimetre drawings and
+   reject unitless or unsupported units.
+3. Fix 5: require explicit storeys and material, remove invented defaults,
+   and extract actual `STR_BEAM` lengths.
+4. Fix 3: keep GMDA setback checks unverified without a supplied ruleset;
+   a supplied ruleset must produce a real non-compliant/failing result.
+5. Fix 2: remove the `100 kg/m³` steel default and require explicit steel
+   ratios plus beam/slab dimensions for beam-inclusive BOQ quantities.
+
+Remediation validation on Linux: `cargo fmt --all -- --check` passed;
+`cargo test --locked` passed all 32 tests; and
+`cargo clippy --all-targets --locked -- -D warnings` passed with no warnings.
+Live Blender and Windows/ETABS validation remain open manual items, and GMDA
+rule values remain unverified until Jitu confirms the exact clause sources.
 
 ## Remaining v1 work
 
-- **Phase 08:** Complete live Windows/ETABS validation: non-zero X/Y base
+- **Phase 08 (Jitu Mak):** Complete live Windows/ETABS validation: non-zero X/Y base
   reactions, all 12 G+3 ground-floor column loads, and comparison with the
   Rust preliminary base shear.
-- **Phase 09:** Complete a real Blender background render from ProjectSpec
+- **Phase 09 (local machine):** Complete a real Blender background render from ProjectSpec
   JSON; inspect preview composition, visible setbacks, and storey proportions;
   and measure memory against the project's 2 GB Blender target.
+- **GMDA bye-law values (Jitu Mak):** Confirm exact GMDA clause sources plus
+  front/rear/side setbacks and maximum coverage percentages before enabling
+  a verified ruleset.
+- **Final section sizes:** Confirm final beam and column dimensions before
+  certified or production use.
 - **Phase 10:** Integrate DXF-to-deliverables through `run-all`, producing
   `spec.json`, `boq.csv`, `g3_villa.ifc`, and `preview.png`; build a release
   binary; verify the <50 MB Rust RAM and <60 second runtime targets; test an

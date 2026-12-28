@@ -1,8 +1,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-const AH_CLAUSE_REF: &str = "IS 1893 (Part 1):2016 Cl. 7.6.1";
-const VB_CLAUSE_REF: &str = "IS 1893 (Part 1):2016 Cl. 7.7.1";
+const AH_CLAUSE_REF: &str = "IS 1893 (Part 1):2016 Cl. 6.4.2";
+const VB_CLAUSE_REF: &str = "IS 1893 (Part 1):2016 Cl. 7.2.1";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct SeismicParameters {
@@ -102,8 +102,8 @@ mod tests {
 
         assert!((result.design_horizontal_acceleration_ah - 0.108).abs() < 1e-9);
         assert!((result.base_shear_vb_kn - 108.0).abs() < 1e-9);
-        assert_eq!(result.ah_clause_ref, "IS 1893 (Part 1):2016 Cl. 7.6.1");
-        assert_eq!(result.vb_clause_ref, "IS 1893 (Part 1):2016 Cl. 7.7.1");
+        assert_eq!(result.ah_clause_ref, "IS 1893 (Part 1):2016 Cl. 6.4.2");
+        assert_eq!(result.vb_clause_ref, "IS 1893 (Part 1):2016 Cl. 7.2.1");
     }
 
     #[test]

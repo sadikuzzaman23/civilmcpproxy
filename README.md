@@ -25,6 +25,21 @@ Each phase is developed on its own `phase/<NN>-<slug>` branch and submitted
 as a pull request to `main`. Agents may push phase branches and open pull
 requests, but must never merge a pull request or push directly to `main`.
 
+## Audit remediation and v1 constraints
+
+The current remediation scope is v1-only. Structural defaults must not be
+invented: DXF parsing requires explicit storeys and material, and BOQ steel
+ratios must be provided in `kg/m³`. GMDA rule data must remain unverified until
+Jitu confirms exact clause sources and approved setbacks/coverage limits.
+
+Verified seismic citations are IS 1893 (Part 1):2016 Cl. 6.4.2 for
+`Ah = (Z/2) * (I/R) * (Sa/g)` and Cl. 7.2.1 for `Vb = Ah * W`. The minimum
+base-shear floor in Cl. 7.2.2 / Table 7 is a future v2 enhancement, not a v1
+default.
+
+Phase 10 and `aec-core run-all` are deferred and are not part of this audit
+remediation.
+
 ## Current implementation status
 
 Phase 01 established the pinned Rust toolchain and locked Python bridge
