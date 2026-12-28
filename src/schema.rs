@@ -64,6 +64,9 @@ pub struct ProjectSpec {
     pub setbacks: Setbacks,
     pub grid_axes: GridAxes,
     pub columns: Vec<ColumnNode>,
+    /// Actual beam centreline lengths extracted from STR_BEAM, in metres.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub beam_lengths_m: Vec<f64>,
     pub storeys: Vec<Storey>,
     pub material: MaterialSpec,
     /// Optional quantity and cost summary when one has been calculated.

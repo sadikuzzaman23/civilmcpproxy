@@ -8,18 +8,23 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    boq::{BoqEstimate, BoqInputs, calculate_boq, load_sor_rates},
+    boq::{
+        BoqEstimate, BoqInputs, calculate_beam_volume_m3, calculate_boq, calculate_slab_volume_m3,
+        load_sor_rates,
+    },
     dxf_parser::parse_dxf_layout,
     is_codes::{
-        gmda::{SetbackResult, check_setbacks},
+        gmda::{SetbackResult, check_setbacks_with_rules},
         is1893::{SeismicParameters, SeismicResult, calculate_seismic_base_shear},
     },
-    schema::{Plot, ProjectSpec, Setbacks},
+    schema::{MaterialSpec, Plot, ProjectSpec, Setbacks, Storey},
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct ParseDxfLayoutRequest {
     pub dxf_path: String,
+    pub storeys: Vec<Storey>,
+    pub material: MaterialSpec,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -29,6 +34,7 @@ pub struct CheckGmdaSetbacksRequest {
     pub front: f64,
     pub rear: f64,
     pub side: f64,
+    pub rules_json_path: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -44,6 +50,13 @@ pub struct CalculateSeismicBaseShearRequest {
 pub struct EstimateBoqRequest {
     pub spec_json: String,
     pub sor_csv_path: String,
+    pub beam_width_m: f64,
+    pub beam_depth_m: f64,
+    pub slab_thickness_m: f64,
+    pub plan_area_m2: f64,
+    pub column_steel_kg_per_m3: f64,
+    pub beam_steel_kg_per_m3: f64,
+    pub slab_steel_kg_per_m3: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -75,9 +88,13 @@ impl AecCoreServer {
         &self,
         Parameters(request): Parameters<ParseDxfLayoutRequest>,
     ) -> Result<Json<ProjectSpec>, String> {
-        parse_dxf_layout(Path::new(&request.dxf_path))
-            .map(Json)
-            .map_err(|error| error.to_string())
+        parse_dxf_layout(
+            Path::new(&request.dxf_path),
+            request.storeys,
+            request.material,
+        )
+        .map(Json)
+        .map_err(|error| error.to_string())
     }
 
     #[tool(
@@ -88,7 +105,7 @@ impl AecCoreServer {
         &self,
         Parameters(request): Parameters<CheckGmdaSetbacksRequest>,
     ) -> Result<Json<SetbackResult>, String> {
-        check_setbacks(
+        check_setbacks_with_rules(
             &Plot {
                 length_m: request.plot_l,
                 width_m: request.plot_w,
@@ -98,6 +115,7 @@ impl AecCoreServer {
                 rear_m: request.rear,
                 side_m: request.side,
             },
+            request.rules_json_path.as_deref().map(Path::new),
         )
         .map(Json)
         .map_err(|error| error.message)
@@ -134,14 +152,42 @@ impl AecCoreServer {
             .map_err(|error| format!("invalid spec_json: {error}"))?;
         let rates =
             load_sor_rates(Path::new(&request.sor_csv_path)).map_err(|error| error.message)?;
+        for (name, value) in [
+            ("beam_width_m", request.beam_width_m),
+            ("beam_depth_m", request.beam_depth_m),
+            ("slab_thickness_m", request.slab_thickness_m),
+            ("plan_area_m2", request.plan_area_m2),
+        ] {
+            if !value.is_finite() || value <= 0.0 {
+                return Err(format!("{name} must be a finite number greater than zero"));
+            }
+        }
+        for (name, value) in [
+            ("column_steel_kg_per_m3", request.column_steel_kg_per_m3),
+            ("beam_steel_kg_per_m3", request.beam_steel_kg_per_m3),
+            ("slab_steel_kg_per_m3", request.slab_steel_kg_per_m3),
+        ] {
+            if !value.is_finite() || value < 0.0 {
+                return Err(format!("{name} must be explicit and finite/non-negative"));
+            }
+        }
+        let beam_volume_m3 = calculate_beam_volume_m3(
+            &spec.beam_lengths_m,
+            request.beam_width_m,
+            request.beam_depth_m,
+        )
+        .map_err(|error| error.message)?;
+        let slab_volume_m3 =
+            calculate_slab_volume_m3(request.slab_thickness_m, request.plan_area_m2)
+                .map_err(|error| error.message)?;
         calculate_boq(
             &spec,
             &BoqInputs {
-                beam_volume_m3: 0.0,
-                slab_volume_m3: 0.0,
-                column_steel_kg_per_m3: 100.0,
-                beam_steel_kg_per_m3: 100.0,
-                slab_steel_kg_per_m3: 100.0,
+                beam_volume_m3,
+                slab_volume_m3,
+                column_steel_kg_per_m3: request.column_steel_kg_per_m3,
+                beam_steel_kg_per_m3: request.beam_steel_kg_per_m3,
+                slab_steel_kg_per_m3: request.slab_steel_kg_per_m3,
             },
             &rates,
         )
