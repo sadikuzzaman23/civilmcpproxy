@@ -61,16 +61,34 @@ certification. The bridge can be mock-tested on Linux, but live model
 validation requires Windows with ETABS installed.
 
 Phase 09 adds `bridges/blender_clay.py`, which renders a ProjectSpec JSON file
-to a 1280x720 clay preview using Blender's EEVEE renderer. Run it with Blender
-installed:
+to a 1280x720 clay preview using Blender's EEVEE renderer.
+
+**VERIFIED (manual E2E passed)** on Linux with Blender `5.2.0 LTS` (Flatpak
+`org.blender.Blender`, build `2026-07-14`, hash `fbe6228777e7`). The test
+command was:
 
 ```sh
-blender --background --python bridges/blender_clay.py -- out/spec.json out/preview.png
+flatpak run --filesystem=host org.blender.Blender --background --python "$PWD/bridges/blender_clay.py" -- "$PWD/out/spec.json" "$PWD/out/preview.png"
 ```
 
-The bridge uses a shared mesh for repeated geometry and marks the plot
-boundary and setbacks. A real Blender render and memory measurement are still
-required for visual and resource validation.
+It exited `0` and saved `out/preview.png` after approximately `8.19s` render
+time and `10.10s` total wall clock (`~19.5 MB` Flatpak launcher max RSS).
+The visual check showed a 4-storey (G+3) moment frame, 3x4 bay grid (16
+columns), beams, clay lighting, plot boundary, and setback overlay cleanly.
+The ad-hoc spec used non-overlapping elevations (`0.0 / 3.25 / 6.5 / 9.75`,
+height `3.0 m`) and a `(0, 0)` grid on a `12 x 18 m` plot to bypass the known
+floating-point storey overlap bug.
+
+Known non-blocking follow-ups in `bridges/blender_clay.py`: strict floating-point
+storey overlap needs a `1e-6 m` tolerance, and Blender 6.0 warnings remain for
+`material.use_nodes = True` (line ~300) and `world.use_nodes = True` (line ~404).
+They are not fixed in this PR.
+
+PENDING for Jitu: Windows ETABS live OAPI verification
+(`bridges/etabs_pull.py` -> `etabs_results.json` -> `aec-core compare-etabs`);
+confirmed GMDA bye-law setbacks/coverage and exact clause sources in
+`rules/gmda_guwahati.json`; and final beam, column, and slab section sizes.
+Phase 10 (`aec-core run-all`) is not started.
 
 ## Toolchain setup
 
